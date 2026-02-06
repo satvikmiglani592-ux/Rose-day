@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="theme-color" content="#ffdce7" />
+<title></title>
+
+<!-- Romantic script font (fallback provided) -->
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-top: #fff0f6;
+    --bg-bottom: #ffdce7;
+    --rose: #ff3f7a;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background: linear-gradient(180deg,var(--bg-top),var(--bg-bottom));
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow:hidden;
+    touch-action: manipulation;
+  }
+
+  /* Respect safe-area for notched phones */
+  .center {
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    box-sizing:border-box;
+    position:relative;
+    z-index:2;
+    padding-top: calc(24px + env(safe-area-inset-top, 0));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0));
+  }
+
+  .stack {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    width:100%;
+    max-width:980px;
+  }
+
+  .heading {
+    font-family: "Great Vibes", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: clamp(24px, 6vw, 56px);
+    margin:0;
+    color: var(--rose);
+    text-align:center;
+    text-shadow:
+      0 4px 12px rgba(255, 63, 122, 0.35),
+      0 1px 0 rgba(255,255,255,0.6);
+    pointer-events:none;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* GIF sizing: responsive and limited for small screens */
+  .stack img {
+    display:block;
+    width: auto;
+    max-width:92%;
+    max-height:60vh;          /* keeps image from dominating on phones */
+    height:auto;
+    border-radius:10px;
+    user-select:none;
+    pointer-events:none;
+  }
+
+  /* hearts layer sits behind content */
+  .hearts {
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+    transform: translateZ(0); /* hint for GPU compositing */
+  }
+
+  .heart {
+    position:absolute;
+    bottom:-160px;
+    will-change: transform, opacity;
+    opacity:0.95;
+    filter: drop-shadow(0 4px 10px rgba(255,0,80,0.12));
+    animation: floatUp linear forwards;
+    transform-origin: center;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(var(--s,1)); opacity:0; }
+    10% { opacity:0.95; }
+    70% { opacity:0.7; }
+    100% { transform: translateY(-120vh) scale(calc(var(--s,0.85))); opacity:0; }
+  }
+
+  /* smaller shadows, sizes for small screens */
+  @media (max-width:600px){
+    .heading{ font-size: clamp(20px, 8vw, 40px); }
+    .stack img{ max-height:50vh; }
+    .heart{ filter: drop-shadow(0 3px 6px rgba(255,0,80,0.10)); }
+  }
+
+  /* Accessibility: disable animations if user prefers reduced motion */
+  @media (prefers-reduced-motion: reduce){
+    .heart { animation: none !important; opacity: 0; } /* hide animated hearts */
+  }
+</style>
+</head>
+<body>
+  <!-- decorative hearts layer (aria-hidden) -->
+  <div class="hearts" aria-hidden="true"></div>
+
+  <div class="center" role="main">
+    <div class="stack" role="region" aria-label="Rose Day greeting">
+      <h1 class="heading">Happy rose day my Dr. Rasmalai</h1>
+
+      <!-- GIF: lazy-load so mobile bandwidth is respected -->
+      <img
+        src="https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExbjV4ZzRpNmk4bXJqbW9yc251N3NhMmxmYXo1bDJ4MG44dHE3MndhYyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/qxGHb47uHyYa19zZFX/giphy.gif"
+        alt="Animated rose GIF"
+        loading="lazy"
+        decoding="async"
+      >
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // Respect reduced-motion preference
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced) return; // don't create floating hearts
+
+      // Detect mobile-ish (coarse pointer OR narrow viewport OR userAgent fallback)
+      function isMobileLike(){
+        return window.matchMedia('(pointer: coarse)').matches
+          || window.matchMedia('(max-width:600px)').matches
+          || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      }
+
+      let spawnRateMs = isMobileLike() ? 700 : 420;
+      let maxHearts = isMobileLike() ? 12 : 30;
+      const minSizeBase = isMobileLike() ? 10 : 16;
+      const colors = ["#ff6b81","#ff4d7e","#ff8fb1","#ff2d55","#ff96c2"];
+      const container = document.querySelector('.hearts');
+
+      // Update adaptive parameters on resize/orientation change
+      function adapt() {
+        const mobile = isMobileLike();
+        spawnRateMs = mobile ? 700 : 420;
+        maxHearts = mobile ? 12 : 30;
+      }
+      window.addEventListener('resize', adapt);
+      window.addEventListener('orientationchange', adapt);
+
+      // SVG heart path (smooth classic heart)
+      const heartSVG = `
+        <svg viewBox="0 0 32 29.6" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <path d="M23.6,0c-3.4,0-6.4,2-7.6,4.9C14.8,2,11.8,0,8.4,0
+                   C3.8,0,0,3.8,0,8.4c0,9.4,16,21.2,16,21.2s16-11.8,16-21.2
+                   C32,3.8,28.2,0,23.6,0z"/>
+        </svg>`;
+
+      function createHeart(){
+        const wrap = document.createElement('div');
+        wrap.className = 'heart';
+
+        // sizes scale down on mobile for crispness & perf
+        const mobile = isMobileLike();
+        const size = Math.round(minSizeBase + Math.random() * (mobile ? 36 : 64));
+        const left = Math.random()*100;
+        const color = colors[Math.floor(Math.random()*colors.length)];
+        const dur = (6 + Math.random()*8).toFixed(2) + 's';
+        const delay = (Math.random()*0.6).toFixed(2) + 's';
+        const scale = (0.6 + Math.random()*1.1).toFixed(2);
+
+        wrap.style.width = size + 'px';
+        wrap.style.height = size + 'px';
+        wrap.style.left = left + '%';
+        wrap.style.setProperty('--s', scale);
+        wrap.style.animationDuration = dur;
+        wrap.style.animationDelay = delay;
+
+        wrap.innerHTML = heartSVG;
+        const svg = wrap.querySelector('svg');
+        svg.style.width = '100%';
+        svg.style.height = '100%';
+        svg.querySelector('path').setAttribute('fill', color);
+
+        container.appendChild(wrap);
+
+        // Remove after animation ends
+        wrap.addEventListener('animationend', () => wrap.remove());
+      }
+
+      function prune(){
+        const hearts = container.querySelectorAll('.heart');
+        if (hearts.length > maxHearts) {
+          for (let i = 0; i < hearts.length - maxHearts; i++) hearts[i].remove();
+        }
+      }
+
+      // Interval-driven spawner (adaptive)
+      let ticker = setInterval(() => {
+        createHeart();
+        prune();
+      }, spawnRateMs);
+
+      // If user switches between mobile/desktop sizes, adjust interval without stacking timers
+      let lastSpawnRate = spawnRateMs;
+      setInterval(() => {
+        adapt();
+        if (lastSpawnRate !== spawnRateMs) {
+          clearInterval(ticker);
+          ticker = setInterval(() => {
+            createHeart();
+            prune();
+          }, spawnRateMs);
+          lastSpawnRate = spawnRateMs;
+        }
+      }, 1000);
+
+      // remove hearts while page is hidden (saves CPU)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          container.querySelectorAll('.heart').forEach(e => e.remove());
+        }
+      });
+
+      // tidy up when leaving page (optional)
+      window.addEventListener('pagehide', () => {
+        clearInterval(ticker);
+      });
+    })();
+  </script>
+</body>
+</html>
